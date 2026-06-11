@@ -258,6 +258,12 @@
     font-size: 11.5px; color: #8a7c66; line-height: 1.7;
     background: var(--soft); border-radius: 8px; padding: 8px 10px;
   }
+  .tip-quote {
+    background: #fffdf8; border: 1px dashed var(--line); border-radius: 7px;
+    padding: 7px 9px; margin: 7px 0; color: #6d5f4c; font-size: 11.5px; line-height: 1.7;
+    user-select: text; -webkit-user-select: text;
+  }
+  .ai-tip .btn { width: 100%; padding: 6px; font-size: 12px; }
 
   /* ── 拖拽幽灵 ── */
   #ghost {
@@ -428,7 +434,10 @@
         <button class="btn" id="btn-observe">👁️ 观察我的沙盘</button>
         <button class="btn" id="btn-draw-q">💭 抽个问题</button>
       </div>
-      <div class="ai-tip">💡 摆放完成后，可点下方「🖼️ 导出图片」，把图片发给 ChatGPT / Claude 等 AI，请它帮你分析这一盘呈现的心理状态。</div>
+      <div class="ai-tip">💡 摆放完成后，点下方「🖼️ 导出图片」，把图片发给 ChatGPT、Claude 等 AI 帮你解读，并附上这段提示语：
+        <div class="tip-quote" id="tip-prompt">你是一位专业的箱庭（沙盘游戏）分析师。请帮我分析这张沙盘图片呈现的心理状态：包括整体印象、主要物件的位置与象征意义、物件之间的关系，以及可能反映的内心主题与情绪。请用温和、不评判的方式表达，最后给我一两个值得自我觉察的问题。</div>
+        <button class="btn" id="btn-copy-prompt">📋 复制这段提示语</button>
+      </div>
     </div>
 
     <div class="disclaimer">本工具用于自我觉察与情绪表达练习，<br>不构成心理诊断或治疗。<br>若感到持续困扰，请寻求专业心理咨询。</div>
@@ -1308,12 +1317,22 @@ $("btn-draw-q").onclick = () => {
 };
 
 /* —— 开场 —— */
-addMsg("ai", "你好，我是你的箱庭陪伴师 🤗\n你可以直接开始摆放，也可以让我先带你认识这个沙盘。");
-showQuickReplies([
-  { label: "📖 带我认识一下", fn: startTutorial },
-  { label: "我自己先摆摆看", fn: () => addMsg("ai", "好，慢慢来。我就在这里，需要时点「👁️ 观察我的沙盘」。") }
-]);
+addMsg("ai", "你好，我是你的箱庭陪伴师 🤗\n可以直接开始摆放；想先了解玩法，点下方「📖 新手引导」。");
 chatHistory.length = 0; // 开场白不计入 API 上下文
+
+/* —— 复制分析提示语 —— */
+$("btn-copy-prompt").onclick = async () => {
+  const text = $("tip-prompt").textContent.trim();
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  const b = $("btn-copy-prompt");
+  b.textContent = "✅ 已复制，去粘贴给 AI 吧";
+  setTimeout(() => { b.textContent = "📋 复制这段提示语"; }, 2200);
+};
 </script>
 </body>
 </html>
