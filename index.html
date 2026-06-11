@@ -308,10 +308,33 @@
   @media (max-width: 900px) {
     body { overflow: auto; }
     main { flex-direction: column; }
-    #palette { width: 100%; max-height: 210px; border-right: none; border-bottom: 1px solid var(--line); }
+    #palette { width: 100%; max-height: 230px; border-right: none; border-bottom: 1px solid var(--line); }
     #items { grid-template-columns: repeat(10, 1fr); }
     #panel { width: 100%; border-left: none; border-top: 1px solid var(--line); }
     #stage { padding: 10px; }
+  }
+  /* 手机竖屏 */
+  @media (max-width: 640px) {
+    header { padding: 8px 10px; gap: 6px; }
+    header h1 { font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+    header h1 .sub { display: none; }
+    header .btn { padding: 6px 8px; font-size: 12px; }
+    #palette .hint { padding: 7px 12px 3px; font-size: 11px; }
+    #palette .hint br { display: none; }
+    #cats { padding: 5px 8px 8px; gap: 4px; }
+    #cats button { font-size: 11px; padding: 3px 8px; }
+    #items { grid-template-columns: repeat(8, 1fr); }
+    .pal-item { font-size: 24px; }
+    #stage { padding: 8px; gap: 7px; }
+    #toolbar { gap: 5px; }
+    #toolbar .btn { padding: 6px 8px; font-size: 12px; }
+    #toolbar .sep { display: none; }
+    #brush-wrap input { width: 64px; }
+    #panel { padding: 10px; gap: 10px; }
+  }
+  /* 触屏：允许在物件列表上滑动滚动（点按仍可添加物件） */
+  @media (pointer: coarse) {
+    .pal-item { touch-action: pan-y; }
   }
 </style>
 </head>
