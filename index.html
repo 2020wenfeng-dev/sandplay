@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>心灵箱庭 · 心理沙盘</title>
+<title>箱庭之心 · 心理沙盘</title>
 <style>
   :root {
     --sand: #ecd9ab;
@@ -341,7 +341,7 @@
 <body>
 
 <header>
-  <h1>🏝️ 心灵箱庭<span class="sub">Sandplay · 用物件呈现你的内心世界</span></h1>
+  <h1>🏝️ 箱庭之心<span class="sub">Sandplay · 用物件呈现你的内心世界</span></h1>
   <div class="spacer"></div>
   <button class="btn" id="btn-timeline">🕰️ 时间线</button>
   <button class="btn" id="btn-gallery">📚 作品集</button>
@@ -928,14 +928,16 @@ $("btn-png").onclick = () => {
   ctx.fillStyle = water; ctx.fillRect(M, M, CW, CH);
   // 沙层（含挖出的孔洞）
   ctx.drawImage(displayCv, M, M);
-  // 物件
+  // 物件（注意：不能显式指定 Apple Color Emoji 等字体名，
+  // iOS WebKit 会因此把 emoji 画成单色剪影；用通用字体让系统自动回退）
   const scale = CW / sandbox.clientWidth;
+  ctx.fillStyle = "#000";
   [...items].sort((a, b) => a.z - b.z).forEach(it => {
     ctx.save();
     ctx.translate(M + it.x / 100 * CW, M + it.y / 100 * CH);
     ctx.rotate(it.rot * Math.PI / 180);
     if (it.flip) ctx.scale(-1, 1);
-    ctx.font = `${Math.round(it.size * scale)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
+    ctx.font = `${Math.round(it.size * scale)}px sans-serif`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(it.emoji, 0, it.size * scale * 0.06);
     ctx.restore();
@@ -946,7 +948,7 @@ $("btn-png").onclick = () => {
   ctx.textAlign = "right"; ctx.textBaseline = "bottom";
   ctx.fillText((name ? name + " · " : "") + new Date().toLocaleDateString("zh-CN"), M + CW - 16, M + CH - 12);
   const a = document.createElement("a");
-  a.download = (name || "心灵箱庭") + ".png";
+  a.download = (name || "箱庭之心") + ".png";
   a.href = canvas.toDataURL("image/png");
   a.click();
 };
@@ -980,7 +982,7 @@ function loadWork(w) {
 $("btn-json").onclick = () => {
   const w = currentWork();
   const a = document.createElement("a");
-  a.download = (w.name || "心灵箱庭") + ".json";
+  a.download = (w.name || "箱庭之心") + ".json";
   a.href = URL.createObjectURL(new Blob([JSON.stringify(w)], { type: "application/json" }));
   a.click();
   URL.revokeObjectURL(a.href);
@@ -1072,13 +1074,14 @@ function renderThumb(canvas, w) {
   ctx.fillStyle = water; ctx.fillRect(0, 0, tw, th);
   // 沙层
   const drawItems = () => {
+    ctx.fillStyle = "#000";
     const scale = tw / 760; // 估算：相对常见沙盘显示宽度
     (w.items || []).slice().sort((a, b) => a.z - b.z).forEach(it => {
       ctx.save();
       ctx.translate(it.x / 100 * tw, it.y / 100 * th);
       ctx.rotate(it.rot * Math.PI / 180);
       if (it.flip) ctx.scale(-1, 1);
-      ctx.font = `${Math.max(8, Math.round(it.size * scale))}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
+      ctx.font = `${Math.max(8, Math.round(it.size * scale))}px sans-serif`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(it.emoji, 0, 0);
       ctx.restore();
@@ -1163,7 +1166,7 @@ function showQuickReplies(list) {
 
 /* —— 新手引导 —— */
 const TUTORIAL = [
-  "欢迎来到心灵箱庭 🏝️\n箱庭（沙盘游戏）是一种「用手思考」的自我表达方式：不需要语言，把内心的图景摆出来，本身就有整理与疗愈的作用。\n先做一次深呼吸，我们开始吧。",
+  "欢迎来到箱庭之心 🏝️\n箱庭（沙盘游戏）是一种「用手思考」的自我表达方式：不需要语言，把内心的图景摆出来，本身就有整理与疗愈的作用。\n先做一次深呼吸，我们开始吧。",
   "① 放置物件\n左侧是物件库，分了 13 个类别——人物、动物、灵性神话、阴影转化……\n点击任意物件它会落入沙盘；也可以按住拖进来，放在你想要的位置。\n现在试着放一个吸引你的物件吧。",
   "② 直接操作（像 PPT 一样）\n点选沙盘里的物件后，它周围会出现操作框：\n· 拖动四角的小方块 → 缩放\n· 拖动上方的绿色圆点 → 旋转（按住 Shift 可 15° 吸附）\n· 滚轮也能缩放，Delete 键移除\n试着把刚才的物件变大或转个角度。",
   "③ 挖掘沙地 💧\n沙盘的底是蓝色的——在箱庭传统里，盘底的蓝色代表水。\n点击沙盘下方的「⛏️ 挖沙」，按住在沙面上涂抹，就能挖出河流、湖泊、海岸。\n「🏖️ 填沙」可以填回去，「🪶 抚平沙地」恢复平整。",
