@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心灵箱庭 · 心理沙盘</title>
+<style>
+  :root {
+    --sand: #ecd9ab;
+    --sand-deep: #dfc68f;
+    --wood: #8a5a33;
+    --ink: #3c3228;
+    --paper: #faf6ee;
+    --accent: #4a8fb5;
+    --accent-deep: #38708f;
+    --green: #6aa86e;
+    --soft: #efe7d8;
+    --line: #ddd2bd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #f6efe2 0%, #ece1cc 100%);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 19px; font-weight: 600; letter-spacing: 2px; }
+  header h1 .sub { font-size: 12px; color: #9a8d7a; font-weight: 400; margin-left: 8px; letter-spacing: 1px; }
+  header .spacer { flex: 1; }
+  .btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent-deep); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-deep); }
+  .btn.danger:hover { border-color: #c0604f; color: #c0604f; }
+  .btn.tool.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  main { flex: 1; display: flex; min-height: 0; }
+
+  /* ── 左侧物件库 ── */
+  #palette {
+    width: 236px;
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  #palette .hint { padding: 9px 14px 5px; font-size: 12px; color: #9a8d7a; line-height: 1.5; }
+  #cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 10px 9px;
+    border-bottom: 1px solid var(--line);
+  }
+  #cats button {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 13px;
+    padding: 3px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #7a6c58;
+  }
+  #cats button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #items {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    padding: 9px;
+    align-content: start;
+  }
+  .pal-item {
+    font-size: 26px;
+    text-align: center;
+    padding: 4px 0;
+    border-radius: 8px;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    transition: background .12s, transform .12s;
+  }
+  .pal-item:hover { background: var(--soft); transform: scale(1.18); }
+
+  /* ── 中间沙盘 ── */
+  #stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 14px;
+    min-width: 0;
+    gap: 9px;
+  }
+  #sandbox-wrap { width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  #sandbox {
+    position: relative;
+    aspect-ratio: 1600 / 1040;
+    max-width: 100%;
+    max-height: 100%;
+    width: 100%;
+    border: 16px solid transparent;
+    border-image: linear-gradient(135deg, #9c6a3d, #7a4f2a 40%, #8f6136 70%, #6e4524) 1;
+    border-radius: 4px;
+    box-shadow: 0 12px 36px rgba(90,65,35,.30);
+    touch-action: none;
+    overflow: hidden;
+    cursor: default;
+    background: #4d9fd6;
+  }
+  #water {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 35% 30%, rgba(255,255,255,.30), transparent 55%),
+      radial-gradient(ellipse at 70% 75%, rgba(20,60,100,.30), transparent 60%),
+      linear-gradient(160deg, #8fd0f0, #4d9fd6 70%, #3d86b8);
+  }
+  #sand-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #sandbox::after {
+    content: "";
+    position: absolute; inset: 0;
+    box-shadow: inset 0 0 44px rgba(90,60,25,.26);
+    pointer-events: none;
+    z-index: 150000;
+  }
+  #sandbox.digging { cursor: none; }
+  #sandbox.digging .sand-item { pointer-events: none; }
+  #brush-cursor {
+    position: absolute;
+    border: 2px solid rgba(255,255,255,.9);
+    box-shadow: 0 0 0 1.5px rgba(60,90,120,.55), inset 0 0 12px rgba(255,255,255,.35);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%,-50%);
+    display: none;
+    z-index: 160000;
+  }
+  .sand-item {
+    position: absolute;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    line-height: 1;
+    touch-action: none;
+    text-shadow: 0 3px 6px rgba(60,45,15,.30);
+  }
+  .sand-item:active { cursor: grabbing; }
+
+  /* ── 直接操作手柄（类 PPT）── */
+  #handles { position: absolute; pointer-events: none; z-index: 140000; display: none; }
+  #handles .h-box {
+    position: absolute; inset: -3px;
+    border: 1.5px dashed rgba(74,143,181,.95);
+    border-radius: 5px;
+    pointer-events: none;
+  }
+  .h-corner {
+    position: absolute; width: 12px; height: 12px;
+    background: #fff; border: 2px solid var(--accent); border-radius: 3px;
+    pointer-events: auto; touch-action: none;
+  }
+  .h-corner[data-c="nw"] { left: -9px; top: -9px; cursor: nwse-resize; }
+  .h-corner[data-c="ne"] { right: -9px; top: -9px; cursor: nesw-resize; }
+  .h-corner[data-c="sw"] { left: -9px; bottom: -9px; cursor: nesw-resize; }
+  .h-corner[data-c="se"] { right: -9px; bottom: -9px; cursor: nwse-resize; }
+  .h-stem { position: absolute; left: 50%; top: -24px; width: 1.5px; height: 21px; background: rgba(74,143,181,.85); margin-left: -1px; }
+  .h-rot {
+    position: absolute; left: 50%; top: -36px; width: 15px; height: 15px; margin-left: -8px;
+    background: #7bc47f; border: 2px solid #fff; border-radius: 50%;
+    cursor: grab; pointer-events: auto; touch-action: none;
+    box-shadow: 0 1px 4px rgba(0,0,0,.35);
+  }
+
+  #toolbar { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; align-items: center; flex-shrink: 0; }
+  #toolbar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 3px; }
+  #brush-wrap { display: none; align-items: center; gap: 6px; font-size: 12px; color: #7a6c58; }
+  #brush-wrap input { width: 90px; accent-color: var(--accent); }
+  #brush-wrap.show { display: flex; }
+
+  /* ── 右侧面板 ── */
+  #panel {
+    width: 300px;
+    background: var(--paper);
+    border-left: 1px solid var(--line);
+    overflow-y: auto;
+    flex-shrink: 0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .card h3 {
+    font-size: 13px; color: #7a6c58; margin-bottom: 9px; font-weight: 600; letter-spacing: 1px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .gear { cursor: pointer; font-size: 14px; border: none; background: none; }
+  .mini-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mini-btns .btn { padding: 5px 9px; font-size: 12px; flex: 1; }
+  #sel-preview { font-size: 32px; text-align: center; min-height: 40px; line-height: 40px; margin-bottom: 6px; }
+  #no-sel { color: #b3a692; font-size: 12.5px; text-align: center; padding: 6px 0; line-height: 1.7; }
+  .op-hint { font-size: 11px; color: #b3a692; line-height: 1.7; margin-top: 8px; text-align: center; }
+
+  input[type=text], input[type=password], select, textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 7px;
+    padding: 7px 9px; font-size: 13px; font-family: inherit; color: var(--ink); background: #fffdf8;
+  }
+  textarea { resize: vertical; min-height: 66px; line-height: 1.6; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .field { margin-bottom: 9px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > span { display: block; font-size: 12px; color: #9a8d7a; margin-bottom: 4px; }
+  .disclaimer { font-size: 11px; color: #b3a692; line-height: 1.6; text-align: center; }
+
+  /* ── AI 陪伴聊天 ── */
+  #chat-log {
+    height: 250px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 4px 2px; margin-bottom: 8px;
+    background: #fffdf8; border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  }
+  .msg { max-width: 93%; padding: 8px 10px; border-radius: 10px; font-size: 12.8px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg.ai { background: var(--soft); align-self: flex-start; border-bottom-left-radius: 3px; }
+  .msg.me { background: var(--accent); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; }
+  .msg.thinking { color: #9a8d7a; font-style: italic; }
+  #quick-replies { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  #quick-replies .btn { padding: 4px 10px; font-size: 12px; border-radius: 13px; }
+  #chat-actions { display: flex; gap: 6px; margin-bottom: 8px; }
+  #chat-actions .btn { flex: 1; padding: 5px 4px; font-size: 11.5px; }
+  .ai-tip {
+    font-size: 11.5px; color: #8a7c66; line-height: 1.7;
+    background: var(--soft); border-radius: 8px; padding: 8px 10px;
+  }
+
+  /* ── 拖拽幽灵 ── */
+  #ghost {
+    position: fixed; pointer-events: none; z-index: 9999;
+    font-size: 40px; transform: translate(-50%,-50%); display: none;
+    text-shadow: 0 4px 8px rgba(0,0,0,.25);
+  }
+
+  /* ── 弹窗 ── */
+  dialog {
+    border: none; border-radius: 14px; padding: 0;
+    max-width: 640px; width: 94vw; max-height: 84vh;
+    box-shadow: 0 20px 60px rgba(60,40,20,.35);
+  }
+  dialog::backdrop { background: rgba(50,38,25,.45); }
+  .dlg-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 18px; border-bottom: 1px solid var(--line); background: var(--paper);
+  }
+  .dlg-head h2 { font-size: 16px; }
+  .dlg-body { padding: 14px 18px; overflow-y: auto; max-height: 64vh; background: #fff; }
+  .work-row { display: flex; align-items: center; gap: 12px; padding: 11px 6px; border-bottom: 1px dashed var(--line); }
+  .work-row:last-child { border-bottom: none; }
+  .work-emoji { font-size: 24px; flex-shrink: 0; width: 64px; overflow: hidden; white-space: nowrap; }
+  .work-info { flex: 1; min-width: 0; }
+  .work-info .wname { font-size: 14px; font-weight: 600; }
+  .work-info .wmeta { font-size: 11.5px; color: #9a8d7a; margin-top: 2px; }
+  .empty-tip { text-align: center; color: #b3a692; padding: 30px 0; font-size: 13.5px; line-height: 1.8; }
+
+  /* ── 时间线 ── */
+  .tl-row {
+    display: flex; gap: 14px; padding: 14px 4px 14px 20px;
+    border-left: 3px solid var(--accent); margin-left: 10px; position: relative;
+  }
+  .tl-row::before {
+    content: ""; position: absolute; left: -9px; top: 24px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent); border: 3px solid #fff;
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .tl-thumb { width: 190px; border-radius: 8px; border: 1px solid var(--line); flex-shrink: 0; background: #4d9fd6; }
+  .tl-info { flex: 1; min-width: 0; }
+  .tl-info .tname { font-size: 14.5px; font-weight: 600; }
+  .tl-info .tmeta { font-size: 11.5px; color: #9a8d7a; margin: 3px 0 6px; }
+  .tl-info .tnote { font-size: 12px; color: #6d5f4c; line-height: 1.6; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .tl-info .btn { margin-top: 8px; padding: 4px 12px; font-size: 12px; }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    main { flex-direction: column; }
+    #palette { width: 100%; max-height: 210px; border-right: none; border-bottom: 1px solid var(--line); }
+    #items { grid-template-columns: repeat(10, 1fr); }
+    #panel { width: 100%; border-left: none; border-top: 1px solid var(--line); }
+    #stage { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏝️ 心灵箱庭<span class="sub">Sandplay · 用物件呈现你的内心世界</span></h1>
+  <div class="spacer"></div>
+  <button class="btn" id="btn-timeline">🕰️ 时间线</button>
+  <button class="btn" id="btn-gallery">📚 作品集</button>
+  <button class="btn primary" id="btn-save">💾 保存作品</button>
+</header>
+
+<main>
+  <aside id="palette">
+    <div class="hint">点击或拖动物件，把它放进沙盘。<br>跟随直觉，不必思考"应该"放什么。</div>
+    <div id="cats"></div>
+    <div id="items"></div>
+  </aside>
+
+  <section id="stage">
+    <div id="sandbox-wrap">
+      <div id="sandbox">
+        <div id="water"></div>
+        <canvas id="sand-canvas" width="1600" height="1040"></canvas>
+        <div id="brush-cursor"></div>
+        <div id="handles">
+          <div class="h-box"></div>
+          <div class="h-stem"></div>
+          <div class="h-rot" title="拖动旋转"></div>
+          <div class="h-corner" data-c="nw"></div>
+          <div class="h-corner" data-c="ne"></div>
+          <div class="h-corner" data-c="sw"></div>
+          <div class="h-corner" data-c="se"></div>
+        </div>
+      </div>
+    </div>
+    <div id="toolbar">
+      <button class="btn tool active" data-tool="move">🖐 摆放</button>
+      <button class="btn tool" data-tool="dig">⛏️ 挖沙</button>
+      <button class="btn tool" data-tool="fill">🏖️ 填沙</button>
+      <span id="brush-wrap">笔刷<input type="range" id="brush" min="30" max="200" value="90"></span>
+      <button class="btn" id="btn-smooth">🪶 抚平沙地</button>
+      <span class="sep"></span>
+      <button class="btn" id="btn-undo">↩️ 撤销</button>
+      <button class="btn" id="btn-png">🖼️ 导出图片</button>
+      <button class="btn" id="btn-json">📤 导出存档</button>
+      <button class="btn" id="btn-import">📥 导入存档</button>
+      <button class="btn danger" id="btn-clear">🧹 清空沙盘</button>
+      <input type="file" id="file-import" accept=".json" hidden>
+    </div>
+  </section>
+
+  <aside id="panel">
+    <div class="card" id="sel-card">
+      <h3>已选物件</h3>
+      <div id="sel-body" style="display:none">
+        <div id="sel-preview"></div>
+        <div class="mini-btns">
+          <button class="btn" id="ctl-flip">↔️ 镜像</button>
+          <button class="btn" id="ctl-copy">⧉ 复制</button>
+          <button class="btn" id="ctl-up">⬆ 上层</button>
+          <button class="btn" id="ctl-down">⬇ 下层</button>
+          <button class="btn danger" id="ctl-del" style="flex-basis:100%">🗑 移除</button>
+        </div>
+      </div>
+      <div id="no-sel">点击沙盘中的物件来选中它</div>
+      <div class="op-hint">拖动＝移动 · 拖角点＝缩放 · 拖🟢＝旋转<br>滚轮＝缩放 · 方向键＝微调 · Delete＝移除</div>
+    </div>
+
+    <div class="card">
+      <h3>这一盘的记录</h3>
+      <div class="field"><span>给这个箱庭起个名字</span><input type="text" id="work-name" placeholder="例如：暴风雨后的小岛"></div>
+      <div class="field"><span>此刻的心情</span>
+        <select id="work-mood">
+          <option value="">— 不想说也可以 —</option>
+          <option>😌 平静</option><option>😊 喜悦</option><option>😢 悲伤</option>
+          <option>😠 愤怒</option><option>😰 焦虑</option><option>🌫️ 迷茫</option>
+          <option>🌱 期待</option><option>🌀 复杂，说不清</option>
+        </select>
+      </div>
+      <div class="field"><span>想写点什么（只有你自己能看到）</span><textarea id="work-note" placeholder="看着这个沙盘，你想到了什么……"></textarea></div>
+    </div>
+
+    <div class="card">
+      <h3>🤗 AI 陪伴师 <button class="gear" id="btn-ai-cfg" title="AI 接口设置">⚙️</button></h3>
+      <div id="chat-log"></div>
+      <div id="quick-replies"></div>
+      <div id="chat-actions">
+        <button class="btn" id="btn-tutorial">📖 新手引导</button>
+        <button class="btn" id="btn-observe">👁️ 观察我的沙盘</button>
+        <button class="btn" id="btn-draw-q">💭 抽个问题</button>
+      </div>
+      <div class="ai-tip">💡 摆放完成后，可点下方「🖼️ 导出图片」，把图片发给 ChatGPT / Claude 等 AI，请它帮你分析这一盘呈现的心理状态。</div>
+    </div>
+
+    <div class="disclaimer">本工具用于自我觉察与情绪表达练习，<br>不构成心理诊断或治疗。<br>若感到持续困扰，请寻求专业心理咨询。</div>
+  </aside>
+</main>
+
+<div id="ghost"></div>
+
+<dialog id="dlg-gallery">
+  <div class="dlg-head"><h2>📚 我的作品集</h2><button class="btn" data-close>关闭</button></div>
+  <div class="dlg-body" id="gallery-body"></div>
+</dialog>
+
+<dialog id="dlg-timeline">
+  <div class="dlg-head"><h2>🕰️ 时间线回顾 · 心路历程</h2><button class="btn" data-close>关闭</button></div>
+  <div class="dlg-body" id="timeline-body"></div>
+</dialog>
+
+<dialog id="dlg-ai" style="max-width:430px">
+  <div class="dlg-head"><h2>⚙️ AI 接口设置（可选）</h2><button class="btn" data-close>关闭</button></div>
+  <div class="dlg-body">
+    <div class="field"><span>接口地址（OpenAI 兼容格式，如 https://api.openai.com/v1）</span><input type="text" id="ai-url" placeholder="https://api.openai.com/v1"></div>
+    <div class="field"><span>API Key（只保存在本浏览器，不会上传到别处）</span><input type="password" id="ai-key" placeholder="sk-..."></div>
+    <div class="field"><span>模型名称</span><input type="text" id="ai-model" placeholder="例如 gpt-4o-mini / claude-haiku-4-5 / qwen-plus"></div>
+    <div style="font-size:12px;color:#9a8d7a;line-height:1.7;margin:10px 0">
+      配置后，「观察我的沙盘」将由真实大模型驱动，能"看见"沙盘里每个物件的位置，给出更贴合的回应。<br>
+      <b>不配置也完全可以使用</b>——内置的本地陪伴师同样会观察沙盘并提问。
+    </div>
+    <div class="mini-btns">
+      <button class="btn primary" id="ai-save">保存设置</button>
+      <button class="btn danger" id="ai-clearcfg">清除设置</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+/* ═══════════════ 物件库（按主流箱庭沙具体系分类）═══════════════ */
+const CATALOG = {
+  "人物家庭": ["👶","🧒","👦","👧","🧑","👨","👩","🧔","👱‍♀️","🧓","👴","👵","🤰","🤱","🧑‍🍼","🫂","👫","👬","👭","💑","👪","👨‍👩‍👧‍👦","👩‍👧","👨‍👦","🧍","🧎","🙇","🤷","🙅","🙆","🙋","💁","🤦","🗣️","👤","👥","🤝","🙏","💪","🧑‍🦽","🧑‍🦯","💃","🕺","🏃","🧗","🏊","⛷️","🏇"],
+  "职业角色": ["👮","🧑‍⚕️","🧑‍🏫","🧑‍🌾","🧑‍🍳","🧑‍🔧","🧑‍🚒","🧑‍✈️","🧑‍🚀","🧑‍⚖️","🧑‍🎨","🧑‍🔬","🧑‍💻","💂","🕵️","👷","🤴","👸","👰","🤵","🧕","👳","🤺","🦸","🦹","🥷","🤹","🎅","🤡"],
+  "灵性神话": ["🧙","🧙‍♀️","🧚","🧚‍♂️","🧜‍♀️","🧜‍♂️","🧞","🧝","🧌","🦄","🐉","🐲","👼","😇","🧘","🧘‍♀️","🛐","📿","🕉️","☯️","☮️","✝️","☪️","✡️","🔯","🕎","☸️","⚛️","🪬","🧿","🔮","🪄","⚗️","👁️","🗿","⛩️","🛕","🕌","⛪","🕍","🕊️","🦚","🦢"],
+  "动物": ["🐶","🐱","🐭","🐰","🦊","🐻","🐼","🦁","🐯","🐅","🐆","🦓","🦍","🐮","🐷","🐸","🐵","🐔","🐣","🦅","🦉","🦜","🐧","🦆","🦃","🦩","🐺","🐴","🦌","🐘","🦒","🐫","🦙","🦘","🐂","🐏","🐑","🐐","🦥","🦔","🐿️","🦡","🐀","🐊","🦎","🐢","🐍","🐳","🐬","🦭","🐠","🦈","🐙","🦀","🦞","🦐","🦑","🐚","🦋","🐝","🐞","🐌","🐛","🦗","🕷️","🦂","🪱","🦇"],
+  "植物": ["🌲","🌳","🌴","🌵","🎄","🎋","🌱","🌿","☘️","🍀","🌾","🪴","🌷","🌹","🥀","🌻","🌼","🌸","🌺","🪻","💐","🍄","🪷","🍂","🍁","🍃","🌰","🪵","🌵"],
+  "建筑场所": ["🏠","🏡","🏚️","🛖","⛺","🏕️","🏰","🏯","🏛️","🏥","🏫","🏢","🏭","🏪","🏨","🏦","💒","🏘️","🏗️","🏟️","🗼","🎪","🎡","🎢","🛝","⛲","🏖️","🏜️","🛣️","🛤️","🚏","🗽","🪜","🚪","🪟","⛺"],
+  "自然天象": ["☀️","🌤️","⛅","☁️","🌧️","⛈️","🌩️","🌨️","❄️","☃️","🌫️","🌪️","🌈","🌙","🌑","🌕","⭐","🌟","💫","☄️","🪐","🌠","🔥","🌊","💧","🫧","🌋","⛰️","🗻","🏔️","🪨","🏞️","🌅","🌄","🌃","🌌","🌍"],
+  "交通工具": ["🚗","🚕","🚓","🚑","🚒","🚌","🚜","🛻","🚚","🏎️","🚂","🚄","🚠","🚡","🚲","🏍️","🛵","✈️","🛩️","🚁","🪂","🚀","🛸","🛳️","⛴️","⛵","🚤","🛥️","🛶","🎠","⚓","🛟","🧭","🗺️"],
+  "家居器物": ["🛏️","🛋️","🪑","🛁","🧸","🪆","🎎","🪞","🕯️","🪔","💡","🔦","📺","☎️","📱","💻","📚","📖","📜","📰","✏️","📌","✂️","🔨","🪛","🔧","⚙️","🧰","🪣","🧹","🧺","☂️","🧳","🎒","👓","👗","👘","👔","👞","👠","👑","💍","💎","📿","💄","⏰","⌛","⏳","🕰️","🧮","🔍","🎁","🛍️","💰","🪙","💵","🧧","📦","🗑️","🎈","🎀","🎐","🪅","🪩","🎭","🎨","🎻","🥁","🪕","🎺","⚽","🏀","🪁","🎲","🧩","♟️"],
+  "守护边界": ["🛡️","⚔️","🗡️","🏹","🪓","🔪","🥊","🪃","🔫","💣","🧨","⛓️","🔒","🔓","🔐","🗝️","🔑","🚧","🧱","🚫","⛔","🚷","⚠️","🏴","🏳️","🚩","🏁","🪖","🎖️","🏅","🏆","🌉","🕳️","🪢","🔗"],
+  "阴影转化": ["💀","☠️","👹","👺","😈","👿","🧛","🧟","👻","🎃","🕸️","⚰️","🪦","⚱️","🦴","🌚","🖤","💔","❤️‍🩹","😢","😭","😱","😨","😰","😞","😔","🤐","🫥","😶‍🌫️","🥀","⚡","🗯️","💢","🌀","🕳️"],
+  "食物滋养": ["🍎","🍊","🍇","🍓","🍑","🍉","🍋","🍌","🥝","🍒","🥭","🍍","🥥","🥕","🌽","🍅","🥦","🍞","🥐","🧀","🥚","🍳","🥣","🍲","🍜","🍚","🍱","🍵","☕","🫖","🥛","🍼","🍷","🥂","🍶","🎂","🥧","🍮","🍬","🍭","🍫","🍯","🍪","🧂"],
+  "符号心象": ["❤️","🧡","💛","💚","💙","💜","🤍","💖","💗","💞","💕","💝","💘","❤️‍🔥","✨","🌟","💥","💦","💤","♾️","⚖️","🎯","🔔","🔕","📣","💬","💭","🗨️","❓","❗","‼️","💯","🔆","⭕","❌","🆘","🛑","☮️","☯️","🧿","🕊️"]
+};
+const PROMPTS = [
+  "看着这个箱庭，你最先注意到的是什么？停留在它上面一会儿。",
+  "如果给这个场景起一个名字，它会叫什么？为什么是这个名字？",
+  "场景里有没有一个物件代表「你自己」？它在哪里，周围有什么？",
+  "哪个物件被放在了最中心？哪个被放在了最边缘？",
+  "这些物件之间，谁和谁靠得很近？谁和谁离得很远？",
+  "如果这个场景是一个故事的某一刻，上一刻发生了什么？下一刻会发生什么？",
+  "有没有什么东西，你想放进来，却最终没有放？它是什么？",
+  "如果这个箱庭会说话，它最想对你说的一句话是什么？",
+  "场景中最有力量的部分在哪里？是什么让它有力量？",
+  "有没有让你感到不安或不舒服的部分？试着只是看着它，不评判。",
+  "如果可以为这个场景加入一位「守护者」，你会选谁？放在哪里？",
+  "想象一周后的自己再看这一盘，你希望那时有什么不一样？",
+  "沙盘里有边界吗（栅栏、河流、墙）？它们在保护什么，或隔开什么？",
+  "水与沙的分布，让你想到什么？水在心象中常与情绪和流动有关。",
+  "闭上眼睛深呼吸三次，再睁开看这个箱庭——感觉有什么变化吗？"
+];
+
+/* ═══════════════ 全局状态 ═══════════════ */
+const CW = 1600, CH = 1040;
+let items = [];          // {id, emoji, x, y, size, rot, flip, z}
+let selectedId = null;
+let zCounter = 1, idCounter = 1;
+let undoStack = [];      // {items: json, sand?: dataURL|null}
+const MAX_UNDO = 40;
+let tool = "move";       // move | dig | fill
+let digDirty = false;
+
+const sandbox = document.getElementById("sandbox");
+const ghost = document.getElementById("ghost");
+const elMap = new Map();
+const $ = id => document.getElementById(id);
+
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+function getItem(id) { return items.find(i => i.id === id); }
+
+/* ═══════════════ 沙地画布（挖沙/填沙）═══════════════ */
+const displayCv = $("sand-canvas");
+const dctx = displayCv.getContext("2d");
+const sandTex = document.createElement("canvas"); sandTex.width = CW; sandTex.height = CH;
+const digMask = document.createElement("canvas"); digMask.width = CW; digMask.height = CH;
+
+(function drawSandTex() {
+  const c = sandTex.getContext("2d");
+  const g = c.createLinearGradient(0, 0, CW, CH);
+  g.addColorStop(0, "#eedcae"); g.addColorStop(.55, "#e6d09c"); g.addColorStop(1, "#dcc28a");
+  c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+  const r1 = c.createRadialGradient(CW*.32, CH*.26, 0, CW*.32, CH*.26, CW*.5);
+  r1.addColorStop(0, "rgba(255,255,255,.30)"); r1.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = r1; c.fillRect(0, 0, CW, CH);
+  c.fillStyle = "rgba(140,105,55,.15)";
+  for (let i = 0; i < 4200; i++) c.fillRect(Math.random()*CW, Math.random()*CH, 1.7, 1.7);
+  c.fillStyle = "rgba(255,255,255,.18)";
+  for (let i = 0; i < 2600; i++) c.fillRect(Math.random()*CW, Math.random()*CH, 1.4, 1.4);
+})();
+
+function compositeSand() {
+  dctx.clearRect(0, 0, CW, CH);
+  dctx.drawImage(sandTex, 0, 0);
+  dctx.globalCompositeOperation = "destination-out";
+  dctx.drawImage(digMask, 0, 0);
+  dctx.globalCompositeOperation = "source-over";
+}
+compositeSand();
+
+function paintAt(clientX, clientY) {
+  const r = displayCv.getBoundingClientRect();
+  const x = (clientX - r.left) / r.width * CW;
+  const y = (clientY - r.top) / r.height * CH;
+  const rad = +$("brush").value;
+  const m = digMask.getContext("2d");
+  const g = m.createRadialGradient(x, y, rad * 0.4, x, y, rad);
+  if (tool === "dig") {
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    m.globalCompositeOperation = "source-over";
+    digDirty = true;
+  } else {
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    m.globalCompositeOperation = "destination-out";
+  }
+  m.fillStyle = g;
+  m.beginPath(); m.arc(x, y, rad, 0, Math.PI * 2); m.fill();
+  compositeSand();
+}
+
+function restoreMask(dataUrl, cb) {
+  const m = digMask.getContext("2d");
+  m.globalCompositeOperation = "source-over";
+  m.clearRect(0, 0, CW, CH);
+  if (dataUrl) {
+    const img = new Image();
+    img.onload = () => { m.drawImage(img, 0, 0); compositeSand(); cb && cb(); };
+    img.src = dataUrl;
+    digDirty = true;
+  } else {
+    digDirty = false;
+    compositeSand(); cb && cb();
+  }
+}
+
+/* 工具切换 */
+document.querySelectorAll(".tool").forEach(b => {
+  b.onclick = () => setTool(b.dataset.tool);
+});
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b.dataset.tool === t));
+  sandbox.classList.toggle("digging", t !== "move");
+  $("brush-wrap").classList.toggle("show", t !== "move");
+  if (t !== "move") select(null);
+  $("brush-cursor").style.display = "none";
+}
+
+$("btn-smooth").onclick = () => {
+  if (!digDirty) return;
+  pushUndo({ sand: true });
+  restoreMask(null);
+};
+
+/* 笔刷光标 */
+sandbox.addEventListener("pointermove", e => {
+  const bc = $("brush-cursor");
+  if (tool === "move") { bc.style.display = "none"; return; }
+  const r = sandbox.getBoundingClientRect();
+  const scale = r.width / CW;
+  const d = +$("brush").value * 2 * scale;
+  bc.style.display = "block";
+  bc.style.width = d + "px"; bc.style.height = d + "px";
+  bc.style.left = (e.clientX - r.left) + "px";
+  bc.style.top = (e.clientY - r.top) + "px";
+});
+sandbox.addEventListener("pointerleave", () => { $("brush-cursor").style.display = "none"; });
+
+/* ═══════════════ 撤销 ═══════════════ */
+function pushUndo(opts) {
+  const entry = { items: JSON.stringify(items) };
+  if (opts && opts.sand) entry.sand = digDirty ? digMask.toDataURL() : null;
+  undoStack.push(entry);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+}
+function undo() {
+  if (!undoStack.length) return;
+  const entry = undoStack.pop();
+  items = JSON.parse(entry.items);
+  const maxZ = items.reduce((m, i) => Math.max(m, i.z), 0);
+  const maxId = items.reduce((m, i) => Math.max(m, i.id), 0);
+  zCounter = maxZ + 1; idCounter = maxId + 1;
+  selectedId = null;
+  renderAll();
+  if ("sand" in entry) restoreMask(entry.sand);
+}
+$("btn-undo").onclick = undo;
+
+/* ═══════════════ 物件库渲染 ═══════════════ */
+const catsEl = $("cats"), itemsEl = $("items");
+let currentCat = Object.keys(CATALOG)[0];
+Object.keys(CATALOG).forEach(cat => {
+  const b = document.createElement("button");
+  b.textContent = cat;
+  b.onclick = () => { currentCat = cat; renderPalette(); };
+  catsEl.appendChild(b);
+});
+function renderPalette() {
+  [...catsEl.children].forEach(b => b.classList.toggle("active", b.textContent === currentCat));
+  itemsEl.innerHTML = "";
+  CATALOG[currentCat].forEach(emoji => {
+    const d = document.createElement("div");
+    d.className = "pal-item";
+    d.textContent = emoji;
+    d.addEventListener("pointerdown", e => startPaletteDrag(e, emoji));
+    itemsEl.appendChild(d);
+  });
+}
+renderPalette();
+
+function startPaletteDrag(e, emoji) {
+  e.preventDefault();
+  const startX = e.clientX, startY = e.clientY;
+  let moved = false;
+  ghost.textContent = emoji;
+  const onMove = ev => {
+    if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) moved = true;
+    if (moved) {
+      ghost.style.display = "block";
+      ghost.style.left = ev.clientX + "px";
+      ghost.style.top = ev.clientY + "px";
+    }
+  };
+  const onUp = ev => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    ghost.style.display = "none";
+    const r = sandbox.getBoundingClientRect();
+    if (moved) {
+      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+        addItem(emoji, (ev.clientX - r.left) / r.width * 100, (ev.clientY - r.top) / r.height * 100);
+      }
+    } else {
+      addItem(emoji, 38 + Math.random() * 24, 38 + Math.random() * 24);
+    }
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+}
+
+/* ═══════════════ 沙盘物件 ═══════════════ */
+function addItem(emoji, x, y) {
+  pushUndo();
+  if (tool !== "move") setTool("move");
+  const it = { id: idCounter++, emoji, x: clamp(x, 2, 98), y: clamp(y, 2, 98), size: 48, rot: 0, flip: false, z: zCounter++ };
+  items.push(it);
+  mountItem(it);
+  select(it.id);
+}
+
+function mountItem(it) {
+  const el = document.createElement("div");
+  el.className = "sand-item";
+  el.textContent = it.emoji;
+  el.addEventListener("pointerdown", e => startItemDrag(e, it.id));
+  sandbox.appendChild(el);
+  elMap.set(it.id, el);
+  styleItem(it);
+}
+
+function styleItem(it) {
+  const el = elMap.get(it.id);
+  if (!el) return;
+  el.style.left = it.x + "%";
+  el.style.top = it.y + "%";
+  el.style.fontSize = it.size + "px";
+  el.style.zIndex = it.z;
+  el.style.transform = `translate(-50%,-50%) rotate(${it.rot}deg) scaleX(${it.flip ? -1 : 1})`;
+  if (it.id === selectedId) updateHandles();
+}
+
+function renderAll() {
+  sandbox.querySelectorAll(".sand-item").forEach(n => n.remove());
+  elMap.clear();
+  items.forEach(mountItem);
+  updatePanel();
+  updateHandles();
+}
+
+function select(id) {
+  selectedId = id;
+  updatePanel();
+  updateHandles();
+}
+
+function startItemDrag(e, id) {
+  if (tool !== "move") return;
+  e.preventDefault();
+  e.stopPropagation();
+  select(id);
+  const it = getItem(id);
+  const r = sandbox.getBoundingClientRect();
+  const grabDX = e.clientX - (r.left + it.x / 100 * r.width);
+  const grabDY = e.clientY - (r.top + it.y / 100 * r.height);
+  let movedOnce = false;
+  const onMove = ev => {
+    if (!movedOnce) { pushUndo(); movedOnce = true; }
+    it.x = clamp((ev.clientX - grabDX - r.left) / r.width * 100, 2, 98);
+    it.y = clamp((ev.clientY - grabDY - r.top) / r.height * 100, 2, 98);
+    styleItem(it);
+  };
+  const onUp = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+}
+
+/* 沙盘空白处：摆放模式=取消选择；挖/填模式=画笔 */
+sandbox.addEventListener("pointerdown", e => {
+  if (tool === "move") {
+    if (!e.target.closest(".sand-item") && !e.target.closest("#handles")) select(null);
+    return;
+  }
+  e.preventDefault();
+  pushUndo({ sand: true });
+  paintAt(e.clientX, e.clientY);
+  const onMove = ev => paintAt(ev.clientX, ev.clientY);
+  const onUp = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+});
+
+/* ═══════════════ 直接操作手柄（类 PPT）═══════════════ */
+const handlesEl = $("handles");
+
+function updateHandles() {
+  const it = getItem(selectedId);
+  if (!it || tool !== "move") { handlesEl.style.display = "none"; return; }
+  handlesEl.style.display = "block";
+  handlesEl.style.left = it.x + "%";
+  handlesEl.style.top = it.y + "%";
+  handlesEl.style.width = it.size + "px";
+  handlesEl.style.height = it.size + "px";
+  handlesEl.style.transform = `translate(-50%,-50%) rotate(${it.rot}deg)`;
+}
+
+function itemCenterPx(it) {
+  const r = sandbox.getBoundingClientRect();
+  return [r.left + it.x / 100 * r.width, r.top + it.y / 100 * r.height];
+}
+
+/* 角点缩放 */
+handlesEl.querySelectorAll(".h-corner").forEach(h => {
+  h.addEventListener("pointerdown", e => {
+    e.preventDefault(); e.stopPropagation();
+    const it = getItem(selectedId);
+    if (!it) return;
+    pushUndo();
+    const [cx, cy] = itemCenterPx(it);
+    const onMove = ev => {
+      const d = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+      it.size = clamp(Math.round(d * 1.414), 16, 240);
+      styleItem(it);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  });
+});
+
+/* 旋转手柄 */
+handlesEl.querySelector(".h-rot").addEventListener("pointerdown", e => {
+  e.preventDefault(); e.stopPropagation();
+  const it = getItem(selectedId);
+  if (!it) return;
+  pushUndo();
+  const [cx, cy] = itemCenterPx(it);
+  const onMove = ev => {
+    let ang = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90;
+    if (ang > 180) ang -= 360;
+    if (ev.shiftKey) ang = Math.round(ang / 15) * 15;
+    for (const snap of [0, 90, -90, 180, -180]) if (Math.abs(ang - snap) < 4) ang = snap;
+    it.rot = Math.round(ang);
+    styleItem(it);
+  };
+  const onUp = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+});
+
+/* 滚轮缩放 */
+let wheelUndoTimer = null;
+sandbox.addEventListener("wheel", e => {
+  const it = getItem(selectedId);
+  if (!it || tool !== "move") return;
+  e.preventDefault();
+  if (!wheelUndoTimer) pushUndo();
+  clearTimeout(wheelUndoTimer);
+  wheelUndoTimer = setTimeout(() => { wheelUndoTimer = null; }, 700);
+  it.size = clamp(it.size + (e.deltaY < 0 ? 5 : -5), 16, 240);
+  styleItem(it);
+}, { passive: false });
+
+/* ═══════════════ 右侧面板 ═══════════════ */
+function updatePanel() {
+  const it = getItem(selectedId);
+  $("sel-body").style.display = it ? "block" : "none";
+  $("no-sel").style.display = it ? "none" : "block";
+  if (it) $("sel-preview").textContent = it.emoji;
+}
+$("ctl-flip").onclick = () => { const it = getItem(selectedId); if (it) { pushUndo(); it.flip = !it.flip; styleItem(it); } };
+$("ctl-copy").onclick = () => {
+  const it = getItem(selectedId);
+  if (!it) return;
+  addItem(it.emoji, clamp(it.x + 5, 2, 98), clamp(it.y + 5, 2, 98));
+  const n = items[items.length - 1];
+  Object.assign(n, { size: it.size, rot: it.rot, flip: it.flip });
+  styleItem(n);
+};
+$("ctl-up").onclick = () => { const it = getItem(selectedId); if (it) { it.z = zCounter++; styleItem(it); } };
+$("ctl-down").onclick = () => {
+  const it = getItem(selectedId);
+  if (it) { it.z = Math.min(...items.map(i => i.z)) - 1; styleItem(it); }
+};
+$("ctl-del").onclick = deleteSelected;
+
+function deleteSelected() {
+  if (selectedId == null) return;
+  pushUndo();
+  items = items.filter(i => i.id !== selectedId);
+  elMap.get(selectedId)?.remove();
+  elMap.delete(selectedId);
+  select(null);
+}
+
+document.addEventListener("keydown", e => {
+  const tag = document.activeElement?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSelected(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+  const it = getItem(selectedId);
+  if (it && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    const step = e.shiftKey ? 2.5 : 0.6;
+    if (e.key === "ArrowUp") it.y = clamp(it.y - step, 2, 98);
+    if (e.key === "ArrowDown") it.y = clamp(it.y + step, 2, 98);
+    if (e.key === "ArrowLeft") it.x = clamp(it.x - step, 2, 98);
+    if (e.key === "ArrowRight") it.x = clamp(it.x + step, 2, 98);
+    styleItem(it);
+  }
+});
+
+/* ═══════════════ 工具栏：清空 / 导出 ═══════════════ */
+$("btn-clear").onclick = () => {
+  if (!items.length && !digDirty) return;
+  if (confirm("清空所有物件并抚平沙地？（可用「撤销」找回）")) {
+    pushUndo({ sand: true });
+    items = [];
+    selectedId = null;
+    renderAll();
+    restoreMask(null);
+  }
+};
+
+$("btn-png").onclick = () => {
+  const M = 50;
+  const canvas = document.createElement("canvas");
+  canvas.width = CW + 2 * M; canvas.height = CH + 2 * M;
+  const ctx = canvas.getContext("2d");
+  // 木框
+  const wood = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  wood.addColorStop(0, "#9c6a3d"); wood.addColorStop(.5, "#7a4f2a"); wood.addColorStop(1, "#6e4524");
+  ctx.fillStyle = wood; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // 水底
+  const water = ctx.createLinearGradient(M, M, M + CW, M + CH);
+  water.addColorStop(0, "#8fd0f0"); water.addColorStop(.7, "#4d9fd6"); water.addColorStop(1, "#3d86b8");
+  ctx.fillStyle = water; ctx.fillRect(M, M, CW, CH);
+  // 沙层（含挖出的孔洞）
+  ctx.drawImage(displayCv, M, M);
+  // 物件
+  const scale = CW / sandbox.clientWidth;
+  [...items].sort((a, b) => a.z - b.z).forEach(it => {
+    ctx.save();
+    ctx.translate(M + it.x / 100 * CW, M + it.y / 100 * CH);
+    ctx.rotate(it.rot * Math.PI / 180);
+    if (it.flip) ctx.scale(-1, 1);
+    ctx.font = `${Math.round(it.size * scale)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(it.emoji, 0, it.size * scale * 0.06);
+    ctx.restore();
+  });
+  const name = $("work-name").value.trim();
+  ctx.font = "26px sans-serif";
+  ctx.fillStyle = "rgba(110,69,36,.6)";
+  ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+  ctx.fillText((name ? name + " · " : "") + new Date().toLocaleDateString("zh-CN"), M + CW - 16, M + CH - 12);
+  const a = document.createElement("a");
+  a.download = (name || "心灵箱庭") + ".png";
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+};
+
+/* ═══════════════ 存档（JSON / localStorage）═══════════════ */
+function currentWork() {
+  return {
+    app: "sandplay", version: 2,
+    name: $("work-name").value,
+    mood: $("work-mood").value,
+    note: $("work-note").value,
+    date: new Date().toISOString(),
+    sandMask: digDirty ? digMask.toDataURL() : null,
+    items
+  };
+}
+function loadWork(w) {
+  items = (w.items || []).map(i => ({ ...i }));
+  zCounter = items.reduce((m, i) => Math.max(m, i.z), 0) + 1;
+  idCounter = items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+  selectedId = null;
+  $("work-name").value = w.name || "";
+  $("work-mood").value = w.mood || "";
+  $("work-note").value = w.note || "";
+  undoStack = [];
+  setTool("move");
+  renderAll();
+  restoreMask(w.sandMask || null);
+}
+
+$("btn-json").onclick = () => {
+  const w = currentWork();
+  const a = document.createElement("a");
+  a.download = (w.name || "心灵箱庭") + ".json";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(w)], { type: "application/json" }));
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("btn-import").onclick = () => $("file-import").click();
+$("file-import").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const w = JSON.parse(reader.result);
+      if (!Array.isArray(w.items)) throw 0;
+      loadWork(w);
+    } catch { alert("无法读取该存档文件。"); }
+  };
+  reader.readAsText(f);
+  e.target.value = "";
+});
+
+const LS_KEY = "sandplay_works_v1";
+function getWorks() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } }
+function setWorks(ws) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(ws)); }
+  catch { alert("本地存储空间不足，请删除一些旧作品后再保存。"); }
+}
+
+$("btn-save").onclick = () => {
+  if (!items.length && !digDirty) { alert("沙盘还是空的，先放一些物件或挖一片水吧。"); return; }
+  let name = $("work-name").value.trim();
+  if (!name) {
+    name = prompt("给这个箱庭起个名字：", "未命名箱庭 " + new Date().toLocaleDateString("zh-CN"));
+    if (name === null) return;
+    $("work-name").value = name;
+  }
+  const ws = getWorks();
+  const w = currentWork();
+  w.id = Date.now();
+  ws.unshift(w);
+  setWorks(ws);
+  alert("✅ 已保存到本地作品集（仅存于本浏览器）。可在「时间线」中回顾。");
+};
+
+/* ═══════════════ 作品集 ═══════════════ */
+document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+$("btn-gallery").onclick = () => { renderGallery(); $("dlg-gallery").showModal(); };
+function renderGallery() {
+  const body = $("gallery-body");
+  const ws = getWorks();
+  if (!ws.length) {
+    body.innerHTML = '<div class="empty-tip">还没有保存过作品。<br>摆好一盘后，点右上角「保存作品」吧。</div>';
+    return;
+  }
+  body.innerHTML = "";
+  ws.forEach(w => {
+    const row = document.createElement("div");
+    row.className = "work-row";
+    const preview = (w.items || []).slice(0, 3).map(i => i.emoji).join("");
+    row.innerHTML = `
+      <div class="work-emoji">${preview || "🏝️"}</div>
+      <div class="work-info">
+        <div class="wname"></div>
+        <div class="wmeta">${new Date(w.date).toLocaleString("zh-CN")} · ${(w.items || []).length} 个物件 ${w.mood ? "· " + w.mood : ""}</div>
+      </div>
+      <button class="btn act-load">打开</button>
+      <button class="btn danger act-del">删除</button>`;
+    row.querySelector(".wname").textContent = w.name || "未命名";
+    row.querySelector(".act-load").onclick = () => { loadWork(w); $("dlg-gallery").close(); };
+    row.querySelector(".act-del").onclick = () => {
+      if (confirm(`删除「${w.name || "未命名"}」？此操作无法撤销。`)) {
+        setWorks(getWorks().filter(x => x.id !== w.id));
+        renderGallery();
+      }
+    };
+    body.appendChild(row);
+  });
+}
+
+/* ═══════════════ 时间线回顾 ═══════════════ */
+$("btn-timeline").onclick = () => { renderTimeline(); $("dlg-timeline").showModal(); };
+
+function renderThumb(canvas, w) {
+  const tw = canvas.width, th = canvas.height;
+  const ctx = canvas.getContext("2d");
+  // 水底
+  const water = ctx.createLinearGradient(0, 0, tw, th);
+  water.addColorStop(0, "#8fd0f0"); water.addColorStop(1, "#3d86b8");
+  ctx.fillStyle = water; ctx.fillRect(0, 0, tw, th);
+  // 沙层
+  const drawItems = () => {
+    const scale = tw / 760; // 估算：相对常见沙盘显示宽度
+    (w.items || []).slice().sort((a, b) => a.z - b.z).forEach(it => {
+      ctx.save();
+      ctx.translate(it.x / 100 * tw, it.y / 100 * th);
+      ctx.rotate(it.rot * Math.PI / 180);
+      if (it.flip) ctx.scale(-1, 1);
+      ctx.font = `${Math.max(8, Math.round(it.size * scale))}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(it.emoji, 0, 0);
+      ctx.restore();
+    });
+  };
+  if (w.sandMask) {
+    const tmp = document.createElement("canvas"); tmp.width = tw; tmp.height = th;
+    const tctx = tmp.getContext("2d");
+    tctx.drawImage(sandTex, 0, 0, tw, th);
+    const img = new Image();
+    img.onload = () => {
+      tctx.globalCompositeOperation = "destination-out";
+      tctx.drawImage(img, 0, 0, tw, th);
+      ctx.drawImage(tmp, 0, 0);
+      drawItems();
+    };
+    img.src = w.sandMask;
+  } else {
+    ctx.drawImage(sandTex, 0, 0, tw, th);
+    drawItems();
+  }
+}
+
+function renderTimeline() {
+  const body = $("timeline-body");
+  const ws = getWorks().slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (!ws.length) {
+    body.innerHTML = '<div class="empty-tip">时间线还是空的。<br>每保存一盘作品，这里就会多一个时刻。<br>隔几天回来看看，常能发现内心的变化。</div>';
+    return;
+  }
+  body.innerHTML = '<div style="font-size:12.5px;color:#9a8d7a;line-height:1.7;margin-bottom:10px">按时间顺序排列你的每一盘箱庭。回顾时可以留意：物件的多少、水与沙的变化、中心与边缘的迁移。</div>';
+  ws.forEach((w, idx) => {
+    const row = document.createElement("div");
+    row.className = "tl-row";
+    const cv = document.createElement("canvas");
+    cv.width = 380; cv.height = 247;
+    cv.className = "tl-thumb";
+    cv.style.width = "190px";
+    renderThumb(cv, w);
+    const info = document.createElement("div");
+    info.className = "tl-info";
+    info.innerHTML = `
+      <div class="tname"></div>
+      <div class="tmeta">第 ${idx + 1} 盘 · ${new Date(w.date).toLocaleString("zh-CN")} · ${(w.items || []).length} 个物件 ${w.mood ? "· " + w.mood : ""}</div>
+      <div class="tnote"></div>
+      <button class="btn">📂 打开这一盘</button>`;
+    info.querySelector(".tname").textContent = w.name || "未命名";
+    info.querySelector(".tnote").textContent = w.note || "（没有留下文字）";
+    info.querySelector(".btn").onclick = () => { loadWork(w); $("dlg-timeline").close(); };
+    row.appendChild(cv);
+    row.appendChild(info);
+    body.appendChild(row);
+  });
+}
+
+/* ═══════════════ AI 陪伴师 ═══════════════ */
+const chatLog = $("chat-log");
+const chatHistory = []; // {role, content} 供 API 上下文
+
+function addMsg(role, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + (role === "me" ? "me" : "ai");
+  d.textContent = text;
+  chatLog.appendChild(d);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  if (role === "me") chatHistory.push({ role: "user", content: text });
+  else chatHistory.push({ role: "assistant", content: text });
+  if (chatHistory.length > 20) chatHistory.splice(0, chatHistory.length - 20);
+  return d;
+}
+function showQuickReplies(list) {
+  const qr = $("quick-replies");
+  qr.innerHTML = "";
+  list.forEach(({ label, fn }) => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = label;
+    b.onclick = () => { qr.innerHTML = ""; fn(); };
+    qr.appendChild(b);
+  });
+}
+
+/* —— 新手引导 —— */
+const TUTORIAL = [
+  "欢迎来到心灵箱庭 🏝️\n箱庭（沙盘游戏）是一种「用手思考」的自我表达方式：不需要语言，把内心的图景摆出来，本身就有整理与疗愈的作用。\n先做一次深呼吸，我们开始吧。",
+  "① 放置物件\n左侧是物件库，分了 13 个类别——人物、动物、灵性神话、阴影转化……\n点击任意物件它会落入沙盘；也可以按住拖进来，放在你想要的位置。\n现在试着放一个吸引你的物件吧。",
+  "② 直接操作（像 PPT 一样）\n点选沙盘里的物件后，它周围会出现操作框：\n· 拖动四角的小方块 → 缩放\n· 拖动上方的绿色圆点 → 旋转（按住 Shift 可 15° 吸附）\n· 滚轮也能缩放，Delete 键移除\n试着把刚才的物件变大或转个角度。",
+  "③ 挖掘沙地 💧\n沙盘的底是蓝色的——在箱庭传统里，盘底的蓝色代表水。\n点击沙盘下方的「⛏️ 挖沙」，按住在沙面上涂抹，就能挖出河流、湖泊、海岸。\n「🏖️ 填沙」可以填回去，「🪶 抚平沙地」恢复平整。",
+  "④ 记录与保存\n右侧可以为这一盘命名、标记心情、写下感想（只保存在你自己的浏览器里）。\n完成后点右上角「💾 保存作品」。\n💡 也可以点「🖼️ 导出图片」，把图片发给 ChatGPT / Claude 等 AI，请它帮你深入分析这一盘的心理意涵。",
+  "⑤ 回顾历程 🕰️\n「时间线」会把你保存的每一盘按时间排列成一条心路。\n隔几天、几周回看，物件的增减、水域的变化，常常映照着内心的变化。",
+  "引导结束 🌱\n记住：不存在「摆错」的箱庭，每一盘都是此刻真实的你。\n需要时可以点「👁️ 观察我的沙盘」，我会陪着你。"
+];
+let tutIdx = -1;
+function startTutorial() { tutIdx = 0; showTutStep(); }
+function showTutStep() {
+  addMsg("ai", TUTORIAL[tutIdx]);
+  if (tutIdx < TUTORIAL.length - 1) {
+    showQuickReplies([
+      { label: "下一步 ▶", fn: () => { tutIdx++; showTutStep(); } },
+      { label: "退出引导", fn: () => { tutIdx = -1; addMsg("ai", "好的，随时可以再点「📖 新手引导」。现在，跟随你的手吧。"); } }
+    ]);
+  } else {
+    tutIdx = -1;
+  }
+}
+$("btn-tutorial").onclick = startTutorial;
+
+/* —— 沙盘观察（本地规则）—— */
+const emojiCat = {};
+Object.entries(CATALOG).forEach(([cat, arr]) => arr.forEach(e => { emojiCat[e] = cat; }));
+
+function analyzeSandbox() {
+  if (!items.length && !digDirty) {
+    return "沙盘还空着。有时，第一个放下的物件是最诚实的。\n扫一眼左侧的物件库，哪一个让你的目光多停留了一下？";
+  }
+  const obs = [];
+  // 类别分布
+  const catCount = {};
+  items.forEach(i => { const c = emojiCat[i.emoji] || "其他"; catCount[c] = (catCount[c] || 0) + 1; });
+  const topCat = Object.entries(catCount).sort((a, b) => b[1] - a[1])[0];
+  if (topCat && topCat[1] >= 3) obs.push(`我注意到「${topCat[0]}」类的物件出现了 ${topCat[1]} 次。这个主题此刻对你意味着什么？`);
+  // 中心
+  let centerIt = null, best = 99;
+  items.forEach(i => { const d = Math.hypot(i.x - 50, i.y - 50); if (d < best) { best = d; centerIt = i; } });
+  if (centerIt && best < 14) obs.push(`「${centerIt.emoji}」被放在了接近中心的位置。中心常承载最重要的东西——它对你来说是什么？`);
+  // 孤立物件
+  if (items.length >= 3) {
+    let isoIt = null, isoD = 0;
+    items.forEach(i => {
+      let nd = 999;
+      items.forEach(j => { if (j.id !== i.id) nd = Math.min(nd, Math.hypot(i.x - j.x, i.y - j.y)); });
+      if (nd > isoD) { isoD = nd; isoIt = i; }
+    });
+    if (isoIt && isoD > 32) obs.push(`「${isoIt.emoji}」独自待在一边，离其他物件都比较远。它是在独处，还是被隔开了？`);
+  }
+  // 最大物件
+  const big = items.filter(i => i.size >= 85).sort((a, b) => b.size - a.size)[0];
+  if (big) obs.push(`「${big.emoji}」被放得很大。是什么需要这样的分量？`);
+  // 象限
+  if (items.length >= 4) {
+    const q = [0, 0, 0, 0];
+    items.forEach(i => q[(i.x > 50 ? 1 : 0) + (i.y > 50 ? 2 : 0)]++);
+    const names = ["左上", "右上", "左下", "右下"];
+    const minQ = q.indexOf(Math.min(...q));
+    if (q[minQ] === 0) obs.push(`沙盘的${names[minQ]}角完全空着。空白也是表达的一部分——那里如果有什么，会是什么？`);
+  }
+  // 水
+  if (digDirty) obs.push("你为这一盘挖出了水域。水常与情绪、潜意识和流动有关——这片水对你的场景来说，是滋养，是阻隔，还是别的什么？");
+  if (!obs.length) obs.push(`沙盘里现在有 ${items.length} 个物件。${PROMPTS[Math.floor(Math.random() * PROMPTS.length)]}`);
+  return obs[Math.floor(Math.random() * obs.length)];
+}
+
+/* —— AI 接口（可选）—— */
+const AI_KEY = "sandplay_ai_cfg";
+function getAICfg() { try { return JSON.parse(localStorage.getItem(AI_KEY)) || null; } catch { return null; } }
+
+$("btn-ai-cfg").onclick = () => {
+  const c = getAICfg() || {};
+  $("ai-url").value = c.url || "";
+  $("ai-key").value = c.key || "";
+  $("ai-model").value = c.model || "";
+  $("dlg-ai").showModal();
+};
+$("ai-save").onclick = () => {
+  const cfg = { url: $("ai-url").value.trim(), key: $("ai-key").value.trim(), model: $("ai-model").value.trim() };
+  if (!cfg.url || !cfg.key || !cfg.model) { alert("三项都需要填写。"); return; }
+  localStorage.setItem(AI_KEY, JSON.stringify(cfg));
+  $("dlg-ai").close();
+  addMsg("ai", "✅ AI 接口已连接。现在「观察我的沙盘」会由大模型给出更细致的回应。");
+};
+$("ai-clearcfg").onclick = () => {
+  localStorage.removeItem(AI_KEY);
+  $("dlg-ai").close();
+  addMsg("ai", "已切换回内置陪伴模式。");
+};
+
+function sandboxSummary() {
+  const lines = items.map(i => `${i.emoji}(x:${Math.round(i.x)},y:${Math.round(i.y)},大小:${i.size}${i.rot ? ",旋转" + i.rot + "°" : ""})`);
+  return `【当前沙盘】物件${items.length}个${digDirty ? "；挖出了水域" : "；未挖水"}。坐标为百分比，x向右y向下，(50,50)是中心。\n物件：${lines.join(" ") || "（空）"}\n作品名：${$("work-name").value || "未命名"}；心情：${$("work-mood").value || "未填"}`;
+}
+
+async function callAI(userText) {
+  const cfg = getAICfg();
+  const sys = "你是一位温和、克制的箱庭疗法（沙盘游戏）陪伴师。原则：1)每次回应不超过80字；2)多用开放式提问，少给解释和结论；3)绝不诊断、不贴标签、不评判摆放的对错；4)从来访者的沙盘细节出发，贴着对方的话走；5)语气温暖自然，像坐在旁边轻声交谈。\n" + sandboxSummary();
+  const messages = [{ role: "system", content: sys }, ...chatHistory.slice(-10)];
+  if (userText) messages.push({ role: "user", content: userText });
+  const res = await fetch(cfg.url.replace(/\/+$/, "") + "/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.key },
+    body: JSON.stringify({ model: cfg.model, messages, max_tokens: 400, temperature: 0.8 })
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content?.trim() || "（空回复）";
+}
+
+async function aiRespond(userText, fallbackFn) {
+  const cfg = getAICfg();
+  if (cfg && cfg.key) {
+    const thinking = addMsg("ai", "…");
+    thinking.classList.add("thinking");
+    chatHistory.pop(); // 占位不进入历史
+    try {
+      const reply = await callAI(userText);
+      thinking.classList.remove("thinking");
+      thinking.textContent = reply;
+      chatHistory.push({ role: "assistant", content: reply });
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return;
+    } catch (err) {
+      thinking.remove();
+      addMsg("ai", `（AI 接口连接失败：${err.message}，已用内置陪伴回应）`);
+    }
+  }
+  addMsg("ai", fallbackFn());
+}
+
+/* —— 观察 / 抽问题 / 自由对话 —— */
+$("btn-observe").onclick = () => {
+  aiRespond("请观察我现在的沙盘，给我一个温和的陪伴式回应和提问。", analyzeSandbox);
+};
+$("btn-draw-q").onclick = () => {
+  addMsg("ai", "💭 " + PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
+};
+
+/* —— 开场 —— */
+addMsg("ai", "你好，我是你的箱庭陪伴师 🤗\n你可以直接开始摆放，也可以让我先带你认识这个沙盘。");
+showQuickReplies([
+  { label: "📖 带我认识一下", fn: startTutorial },
+  { label: "我自己先摆摆看", fn: () => addMsg("ai", "好，慢慢来。我就在这里，需要时点「👁️ 观察我的沙盘」。") }
+]);
+chatHistory.length = 0; // 开场白不计入 API 上下文
+</script>
+</body>
+</html>
